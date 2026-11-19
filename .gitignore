@@ -1,0 +1,42 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- Go ---
+/bin/
+*.exe
+*.test
+*.out
+
+# --- C / C++ ---
+build/
+cmake-build-*/
+*.o
+*.a
+*.so
+*.dll
+
+# --- Crypto material (never commit keys) ---
+*.key
+*.pem
+keys/
+*.sk
+*.evk
+
+# --- Large / generated data ---
+results/raw/
+experiments/energy/raw/
+traffic/traces/*.csv
+*.bin
+*.ctxt
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
