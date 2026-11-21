@@ -10,13 +10,16 @@ section. Mark anything provisional as **(provisional)** and revisit it.
 | # | Decision | Reason |
 |---|---|---|
 | D1 | Primary Pasta implementation: **IAIK `hybrid-HE-framework`** (C++, MIT, Graz University of Technology). | Only implementation by the Pasta authors; has Pasta-3/4 **and** Pastav2-3/4 with Pasta→BFV transciphering in SEAL plus KATs. |
-| D2 | HE backend: **Microsoft SEAL 3.7.3 BFV** (as pinned by the framework), not OpenFHE. **(provisional until build result below)** | No public Pasta→OpenFHE port found; porting would cost weeks, SEAL works today. |
+| D2 | HE backend: **Microsoft SEAL 3.7.3 BFV** (as pinned by the framework), not OpenFHE. | No public Pasta→OpenFHE port found; SEAL Pasta-3 KATs pass end to end on our machine (6.1 s/block at N=16384, t=65537); see docs/hhe_implementations.md. |
 | D3 | Lattigo/Go route (`fedejinich/hhego`) rejected as primary. | No licence file, Pasta only (no Pastav2), Lattigo v4 pseudo-version, last pushed 2023-11, built for a blockchain PoC. |
 | D4 | HHE Land (ePrint 2025/071, Go/Lattigo) kept as a **cross-check**, not a dependency. | Paper says the code is public, but we could not retrieve its GitHub URL (ePrint PDF returned 403); get the PDF manually. |
 | D5 | `pasta-subgroup-packing` (HElib/BGV) noted as **reference for batching** only. | BGV not BFV, no top-level licence for its own code, but its packing results matter for server throughput (§8.2). |
 | D6 | Build and run HE code in **WSL2 Ubuntu 24.04**, not native Windows. | Framework is "developed and tested on Linux (and WSL2)"; also the closest match to the Raspberry Pi OS target. |
 | D7 | Start with **Pasta-3** (3 rounds) for the end-to-end path; benchmark Pasta-4 and Pastav2 later. | Pasta-3 has the lowest multiplicative depth; Pastav2 claims same SEAL runtime, so it mainly helps the RSU side (plain speed). |
 | D8 | Compiled components (`encrypt_record`, `transcipher`, `violation`, `decrypt_result`) will be **C++**; placeholders only for now. | Follows D1/D2: one language across the HE path; no stubs created in a language we may drop. |
+| D9 | Pin framework commit `dafd7e7` plus our one-line `#include <array>` patch to `ciphers/common/utils.h`. | Upstream does not build on GCC 13; pinning keeps the measured numbers reproducible. |
+| D10 | Build only the `pasta*` targets; do not run the N=65536 KATs on laptops/WSL. | The full `make` hits the GCC 13 error, and the N=65536 KAT needed > 7.5 GB RAM (OOM-killed). |
+| D11 | Plaintext modulus / timestamp encoding: **open, decide in week 2.** Default candidate is t = 65537 with epoch-relative time. | t = 65537 is 5× faster than a 33-bit t, but absolute 0.01 s timestamps overflow it in ~11 min. |
 
 ### Repo
 
