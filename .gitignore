@@ -31,6 +31,7 @@ keys/
 results/raw/
 experiments/energy/raw/
 traffic/traces/*.csv
+traffic/traces/*.meta.json
 *.bin
 *.ctxt
 
