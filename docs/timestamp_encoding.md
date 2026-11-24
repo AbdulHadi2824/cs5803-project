@@ -55,8 +55,10 @@ S learns `t_A` and `t_B` to within network jitter, and so learns the travel
 time. That breaks "S learns no travel times" whatever the encryption does.
 Therefore:
 
-- **RSUs upload in batches** every B seconds, or every full Pasta block of 128
-  records, whichever comes first. S then learns each time only up to its batch.
+- **RSUs upload in batches** at the end of each fixed B-second grid slot, and
+  upload empty slots too. A slot with more than 128 records simply uses more
+  Pasta blocks. There is no early flush when a block fills, because a flush
+  would leak timing (E5). S then learns each time only up to its slot.
 - B is a tunable leakage parameter, now recorded in the threat model. Default
   is **B = 60 s (provisional)**.
 - Pairs whose batch gap makes the outcome certain (definitely too slow, or

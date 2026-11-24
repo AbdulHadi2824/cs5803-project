@@ -13,7 +13,7 @@ decision log.
 
 | Path | Role | Status |
 |---|---|---|
-| `rsu/` | Device-side client (capture sim, tag + Pasta + sealed evidence) | stub |
+| `rsu/` | Device-side client (capture sim, tag + Pasta + sealed evidence); see [rsu/README.md](rsu/README.md) | **done (week 2)**: builds, unit tests + end-to-end verifier pass |
 | `server/` | Tag join, Pasta → BFV transciphering, violation check | stub |
 | `authority/` | Decryption authority: decrypts only the result bit | stub |
 | `police/` | Opens evidence for flagged records | stub |

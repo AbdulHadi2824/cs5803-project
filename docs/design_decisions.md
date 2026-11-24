@@ -61,6 +61,22 @@ Full reasoning and numbers: [timestamp_encoding.md](timestamp_encoding.md).
 | D11b | Encode each timestamp as **one word `τ = round(t/q) mod p`** on a free-running clock; the server uses only `τ_B − τ_A mod p`. | Exact for any gap < p·q (109 min at p = 65537); no epoch resets, no multi-word split. |
 | D11c | S drops pairs with an observed upload gap > **W = 30 min** as compliant, without HE. | Bounds the gap well below p·q; S already sees upload timing. |
 | D11d | **p = 65537, N = 16384** for weeks 2–3 (Option A end to end). | Measured: 33-bit p at N = 16384 runs out of noise (budget 0 after round 3, KAT fails), so 33-bit forces N = 32768 (~4.8× slower). |
-| D11e | RSUs upload in **batches (B = 60 s or 128 records, provisional)**; S decides certain pairs from batch timing and sends only uncertain ones to HE. | Per-record uploads would leak travel time to S; batching bounds both the leak and the HE input range (|x| < 2B/q). |
+| D11e | RSUs upload in **batches (B = 60 s, provisional; the 128-record flush is dropped, see E5)**; S decides certain pairs from batch timing and sends only uncertain ones to HE. | Per-record uploads would leak travel time to S; batching bounds both the leak and the HE input range (|x| < 2B/q). |
 | D11f | Option A at p = 65537 is a **stepping stone with documented leakage** (r ≤ 27 at B = 60 s); never claim it private. | B × r ≈ p·q/4: masking headroom is tiny at 17 bits. |
 | D11g | Final p is chosen when Option B starts (week 6): **prefer p = 65537 at N = 32768** (525 bits left after transciphering), fallback 33-bit. Keep p a build parameter in RSU code. **(provisional)** | Option B leaks 1 bit to DA regardless of p, so 33-bit only helps Option A; the depth-11 fit is [VERIFY]. |
+
+### RSU client (`rsu/capture_sim.py`, `rsu/cpp/`)
+
+| # | Decision | Reason |
+|---|---|---|
+| E1 | Evidence = one **libsodium sealed box** (X25519 + XSalsa20-Poly1305) per record, under the police public key. libsodium also provides HMAC and randomness. | One small, audited dependency for everything; packaged on Ubuntu and Raspberry Pi OS. |
+| E2 | `tag = HMAC-SHA256(HMAC-SHA256(k_section, "roadside-he/epoch-key/v1" ‖ epoch), normalized_plate)`; epoch = 1 day; plate normalised to upper-case `[A-Z0-9]`. | Per-section, per-epoch keys as in §6.1; normalisation stops `LEA-1234` and `lea 1234` from failing to join. |
+| E3 | **Never call the framework's `PASTA::encrypt`**: it hard-codes `nonce = 123456789`. We call `Pasta::keystream(nonce, block)` with `nonce = camera_bit<<62 ‖ slot`. | A fixed nonce reuses the keystream, so the difference of two ciphertexts leaks the difference of the timestamps. The SEAL transcipher (`pasta_3_seal.cpp:26`) hard-codes the same nonce, so **the server must be patched to take the batch nonce**. |
+| E4 | Camera B adds a second tag (`tag_prev`) under the previous epoch's key when `t_B − W` falls in that epoch. | Otherwise a car crossing an epoch boundary inside the section would never join. Costs 32 B for those few records only. |
+| E5 | Batches are fixed B-second grid slots, uploaded at the slot end; empty slots are uploaded too; more than 128 records means more Pasta blocks. | Upload times then depend only on the clock, not on traffic. An early "block full" flush would leak timing. Supersedes the 128-record part of D11e. |
+| E6 | Records are shuffled inside each batch. | Slot order would otherwise reveal arrival order within the slot. |
+| E7 | Timestamps are parsed as exact decimal centiseconds; `τ` rounds half up. | Avoids float rounding (1.45 / 0.1 = 14.4999…); the server-side ground truth must use the same rule. |
+| E8 | Upload format = line-based text, version 1 (`rsu/README.md`), with evidence in base64. Wire byte counts are reported from raw sizes, not file size. | The teammate's `server/join.py` can parse it with no dependencies; base64 inflation is not counted as uplink cost. |
+| E9 | The RSU build compiles only the plain Pasta-3 sources plus the portable `opt64` Keccak from the pinned framework (no AVX2, no SEAL/HElib). | Builds on the Pi (aarch64) as is. |
+| E10 | The photo is random bytes; its size comes from `capture_sim` (uniform 50–200 KiB, seeded). | Sealing costs the same as for a real JPEG; no image dataset needed. |
+| E11 | `verify_batches` is a test harness holding every key: it checks completeness, tags, `τ`, evidence, and (with `--pair-with`) the plaintext version of the server join and `δ = τ_B − τ_A mod p`. | End-to-end correctness check before any HE code exists. |
