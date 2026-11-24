@@ -21,7 +21,7 @@ decision log.
 | `attack/rass_dlog/` | Discrete-log experiment on Rass parameters ([VERIFY] first) | empty |
 | `traffic/` | Synthetic motorway trace generator | **done (week 1)** |
 | `experiments/` | RSU / server benchmarks, energy logs | stub |
-| `tests/` | Unit tests (stdlib `unittest`) | trace generator only |
+| `tests/` | Unit tests (stdlib `unittest`); C++ tests via `ctest` in `rsu/cpp` | trace generator, capture sim |
 | `results/`, `plots/` | Outputs | empty |
 
 ## Generate a traffic trace
