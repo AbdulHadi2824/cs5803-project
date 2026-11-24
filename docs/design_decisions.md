@@ -19,7 +19,7 @@ section. Mark anything provisional as **(provisional)** and revisit it.
 | D8 | Compiled components (`encrypt_record`, `transcipher`, `violation`, `decrypt_result`) will be **C++**; placeholders only for now. | Follows D1/D2: one language across the HE path; no stubs created in a language we may drop. |
 | D9 | Pin framework commit `dafd7e7` plus our one-line `#include <array>` patch to `ciphers/common/utils.h`. | Upstream does not build on GCC 13; pinning keeps the measured numbers reproducible. |
 | D10 | Build only the `pasta*` targets; do not run the N=65536 KATs on laptops/WSL. | The full `make` hits the GCC 13 error, and the N=65536 KAT needed > 7.5 GB RAM (OOM-killed). |
-| D11 | Plaintext modulus / timestamp encoding: **open, decide in week 2.** Default candidate is t = 65537 with epoch-relative time. | t = 65537 is 5× faster than a 33-bit t, but absolute 0.01 s timestamps overflow it in ~11 min. |
+| D11 | Plaintext modulus / timestamp encoding: **resolved 2026-11-24, see D11a–D11g below** and [timestamp_encoding.md](timestamp_encoding.md). | t = 65537 is 5× faster than a 33-bit t, but absolute 0.01 s timestamps overflow it in ~11 min. |
 
 ### Repo
 
@@ -48,3 +48,19 @@ section. Mark anything provisional as **(provisional)** and revisit it.
 | T11 | Plates: unique synthetic Pakistani-format strings (`LEA-1234`, `ICT-AB-123`). | §7.3; uniqueness keeps the tag join unambiguous inside one trace. |
 | T12 | Output = one ground-truth CSV row per vehicle + a `.meta.json` with full config, seed and summary. | One source of truth; `rsu/capture_sim.py` will split it into per-camera views later. If `--seed` is omitted a random one is drawn and recorded. |
 | T13 | The generator does not implement the violation check. | Week 1 scope. `is_violator` is the drawn label, and the threshold travel time is only reported in the summary. |
+
+## Week 2 (2026-11-24)
+
+### Timestamp encoding and plaintext modulus (resolves D11)
+
+Full reasoning and numbers: [timestamp_encoding.md](timestamp_encoding.md).
+
+| # | Decision | Reason |
+|---|---|---|
+| D11a | Timestamp resolution on the encrypted path: **0.1 s**. Traces keep 0.01 s as ground truth; the RSU quantises. | One unit ≈ 0.08 km/h at the threshold; 1 km/h ≈ 1.24 s. 0.01 s only costs range. |
+| D11b | Encode each timestamp as **one word `τ = round(t/q) mod p`** on a free-running clock; the server uses only `τ_B − τ_A mod p`. | Exact for any gap < p·q (109 min at p = 65537); no epoch resets, no multi-word split. |
+| D11c | S drops pairs with an observed upload gap > **W = 30 min** as compliant, without HE. | Bounds the gap well below p·q; S already sees upload timing. |
+| D11d | **p = 65537, N = 16384** for weeks 2–3 (Option A end to end). | Measured: 33-bit p at N = 16384 runs out of noise (budget 0 after round 3, KAT fails), so 33-bit forces N = 32768 (~4.8× slower). |
+| D11e | RSUs upload in **batches (B = 60 s or 128 records, provisional)**; S decides certain pairs from batch timing and sends only uncertain ones to HE. | Per-record uploads would leak travel time to S; batching bounds both the leak and the HE input range (|x| < 2B/q). |
+| D11f | Option A at p = 65537 is a **stepping stone with documented leakage** (r ≤ 27 at B = 60 s); never claim it private. | B × r ≈ p·q/4: masking headroom is tiny at 17 bits. |
+| D11g | Final p is chosen when Option B starts (week 6): **prefer p = 65537 at N = 32768** (525 bits left after transciphering), fallback 33-bit. Keep p a build parameter in RSU code. **(provisional)** | Option B leaks 1 bit to DA regardless of p, so 33-bit only helps Option A; the depth-11 fit is [VERIFY]. |

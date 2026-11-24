@@ -79,6 +79,14 @@ Final ciphertext after the use case: ~7.4 MB.
 The HE cost is the same as Pasta-3, which matches the Pastav2 paper's claim
 for SEAL. Pastav2's gain is on the plaintext (RSU) side, so measure it on the Pi.
 
+## Follow-up probe (2026-11-24): 33-bit p at N = 16384
+
+KAT 1 (p = 8088322049) rerun with N lowered from 32768 to 16384, everything
+else unchanged; the original `testvectors.h` was restored afterwards.
+Noise budget after rounds 1 / 2 / 3 was 215 / 88 / **0**, and the KAT
+**fails**. For comparison, p = 65537 at N = 16384 gave 282 / 206 / 122 (96 after
+the final add), ok in 7.1 s. So a 33-bit p needs N = 32768. Outcome: D11a–D11g.
+
 ## What this means for the project (week-2 input)
 
 1. **E2E works**, so the Pasta→BFV path is not a blocker. Pasta-3 with t = 65537

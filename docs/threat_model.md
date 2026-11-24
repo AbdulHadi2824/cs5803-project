@@ -25,6 +25,11 @@ the reference file stays the original plan.
 - S learns that some pseudonymous record at A matches one at B in the current
   epoch. Per-section, per-epoch HMAC keys stop linking across sections or days.
 - Traffic volume and timing.
+- **Coarse travel times via upload timing.** S sees when records arrive, so
+  RSUs upload in batches of B seconds (D11e). S then learns each time only to
+  within its batch, and decides pairs whose batch gap already settles the
+  outcome. B trades S's knowledge against Option A masking headroom
+  (B × r ≈ p·q/4); see timestamp_encoding.md.
 - Option A (masked sign reveal) leaks a scaled, noised magnitude to DA; to be
   analysed before claiming anything.
 
