@@ -80,3 +80,15 @@ Full reasoning and numbers: [timestamp_encoding.md](timestamp_encoding.md).
 | E9 | The RSU build compiles only the plain Pasta-3 sources plus the portable `opt64` Keccak from the pinned framework (no AVX2, no SEAL/HElib). | Builds on the Pi (aarch64) as is. |
 | E10 | The photo is random bytes; its size comes from `capture_sim` (uniform 50–200 KiB, seeded). | Sealing costs the same as for a real JPEG; no image dataset needed. |
 | E11 | `verify_batches` is a test harness holding every key: it checks completeness, tags, `τ`, evidence, and (with `--pair-with`) the plaintext version of the server join and `δ = τ_B − τ_A mod p`. | End-to-end correctness check before any HE code exists. |
+
+### Constrained-RSU evaluation (`experiments/run_rsu_bench.py`, 2026-11-25)
+
+| # | Decision | Reason |
+|---|---|---|
+| E12 | Evidence is captured, sealed and written **one record at a time**; only tags and Pasta words are held per batch. | Peak memory stays at about one photo whatever the traffic (measured 5.4 MB peak). |
+| E13 | `encrypt_record` raises glibc's mmap threshold to 8 MiB. | With the default (128 KiB) every 130 KB photo was a fresh `mmap`, and about 2/3 of CPU time was the kernel zero-filling pages. A camera reuses frame buffers, so the benchmark should too. |
+| B1 | Until we have hardware, a weaker device is emulated with cgroup v2: one core, `CPUQuota` 100–2 %, `MemoryMax` 256–4 MB with swap off. | Reproducible on any Linux/WSL2 laptop; finds throughput and memory limits. It cannot capture ARM micro-architecture or energy. |
+| B2 | Plot against the **measured** slowdown (no-privacy wall time at that quota ÷ unthrottled), not the nominal 100/quota. | Measured slowdown came out about 2× the nominal (the throttled core also clocks down), so nominal labels would understate how weak the emulated core was. |
+| B3 | Peak memory is read from `/proc/self/status` `VmHWM`, not `getrusage`. | `ru_maxrss` survives `exec`, so under `systemd-run` it reported the launcher's 15 MB for every run. |
+| B4 | Energy is projected, not measured: `E = P_cpu × t_cpu + P_radio × bytes / rate`, with cited board and LTE figures and sliders in the report. | No energy counters inside WSL2. The privacy *overhead* depends mainly on measured CPU time and bytes, not on the constants. |
+| B5 | Baselines on the device: no privacy (plaintext) and BFV encryption of the batch (N = 4096/8192/16384). Rass 2014 to follow. | §8.1 configurations 1 and 3. BFV on the device turned out cheap on CPU but adds a fixed 0.13–2.1 MB ciphertext per batch (and per empty batch). |

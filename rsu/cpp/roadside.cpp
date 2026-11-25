@@ -349,10 +349,7 @@ std::vector<CaptureRecord> read_capture_csv(const std::string& path) {
 
 static const char kBatchMagic[] = "roadside-he-batch v1";
 
-void write_batch(const std::string& path, const Batch& b) {
-  need(b.ct.size() == b.recs.size(), "batch: ct/record count mismatch");
-  std::ofstream f(path, std::ios::trunc);
-  need(f.good(), "cannot write " + path);
+void write_batch_header(std::ostream& f, const Batch& b) {
   f << kBatchMagic << "\n"
     << "section " << b.section << "\n"
     << "camera " << b.camera << "\n"
@@ -362,12 +359,22 @@ void write_batch(const std::string& path, const Batch& b) {
     << "q_cs " << b.q_cs << "\n"
     << "p " << b.p << "\n"
     << "nonce " << b.nonce << "\n"
-    << "n " << b.recs.size() << "\n"
+    << "n " << b.ct.size() << "\n"
     << "ct";
   for (uint64_t w : b.ct) f << ' ' << w;
   f << "\n";
-  for (const auto& r : b.recs)
-    f << "rec " << r.tag_hex << ' ' << r.tag_prev_hex << ' ' << r.evidence_b64 << "\n";
+}
+
+void write_batch_record(std::ostream& f, const BatchRecord& r) {
+  f << "rec " << r.tag_hex << ' ' << r.tag_prev_hex << ' ' << r.evidence_b64 << "\n";
+}
+
+void write_batch(const std::string& path, const Batch& b) {
+  need(b.ct.size() == b.recs.size(), "batch: ct/record count mismatch");
+  std::ofstream f(path, std::ios::trunc);
+  need(f.good(), "cannot write " + path);
+  write_batch_header(f, b);
+  for (const auto& r : b.recs) write_batch_record(f, r);
   need(f.good(), "write failed: " + path);
 }
 

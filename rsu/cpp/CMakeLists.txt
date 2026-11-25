@@ -54,5 +54,16 @@ foreach(tool rsu_keygen encrypt_record verify_batches test_roadside)
   target_compile_options(${tool} PRIVATE -Wall -Wextra)
 endforeach()
 
+# Optional baseline (BFV directly on the RSU): only if SEAL is available, e.g.
+# the framework's pinned SEAL 3.7. Not needed for the RSU client itself.
+find_package(SEAL 3.7 QUIET PATHS ${HHE_FRAMEWORK_DIR}/thirdparty/SEAL/build/cmake NO_DEFAULT_PATH)
+if(SEAL_FOUND)
+  add_executable(rsu_bfv_bench rsu_bfv_bench.cpp)
+  target_link_libraries(rsu_bfv_bench SEAL::seal)
+  message(STATUS "SEAL ${SEAL_VERSION} found: building rsu_bfv_bench")
+else()
+  message(STATUS "SEAL not found: skipping rsu_bfv_bench")
+endif()
+
 enable_testing()
 add_test(NAME test_roadside COMMAND test_roadside)

@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstdint>
+#include <iosfwd>
 #include <string>
 #include <vector>
 
@@ -93,6 +94,10 @@ struct Batch {
   std::vector<BatchRecord> recs;
 };
 void write_batch(const std::string& path, const Batch& b);
+// Streaming form used by the RSU: header (n = b.ct.size()), then one line per
+// record, so only one evidence item is in memory at a time.
+void write_batch_header(std::ostream& f, const Batch& b);
+void write_batch_record(std::ostream& f, const BatchRecord& r);
 Batch read_batch(const std::string& path);
 
 }  // namespace roadside

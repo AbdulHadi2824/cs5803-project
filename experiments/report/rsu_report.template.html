@@ -1,0 +1,430 @@
+<title>Roadside Privacy Budget</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column of a measurement report; charts and the calculator
+   break out to a wider measure. Road-sign vernacular: asphalt neutrals, lane-marking
+   amber for "our design", signage green / red for pass / fail. */
+:root {
+  --bg: #f3f4f2;
+  --panel: #ffffff;
+  --ink: #1d2226;
+  --muted: #5c656c;
+  --rule: #d6dad8;
+  --amber: #b97a06;      /* our design (HHE) */
+  --slate: #56636d;      /* no-privacy baseline */
+  --violet: #7a4fa3;     /* BFV-on-device baseline */
+  --ok: #2f7d4f;
+  --bad: #b3372e;
+  --band: rgba(185,122,6,.10);
+  --band2: rgba(86,99,109,.12);
+  --display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #16191b; --panel: #1e2225; --ink: #e7eaea; --muted: #9aa4aa; --rule: #343a3e;
+    --amber: #f0b43c; --slate: #a3b1bb; --violet: #b994e0; --ok: #5cc184; --bad: #f07a6f;
+    --band: rgba(240,180,60,.13); --band2: rgba(163,177,187,.12); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #16191b; --panel: #1e2225; --ink: #e7eaea; --muted: #9aa4aa; --rule: #343a3e;
+  --amber: #f0b43c; --slate: #a3b1bb; --violet: #b994e0; --ok: #5cc184; --bad: #f07a6f;
+  --band: rgba(240,180,60,.13); --band2: rgba(163,177,187,.12); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.prose { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.1; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.3rem); font-weight: 700; letter-spacing: -.01em; }
+h2 { font-size: 1.7rem; font-weight: 600; margin-top: 56px; }
+h3 { font-size: 1.15rem; font-weight: 600; }
+p { margin: 12px 0 0; }
+.eyebrow { font: 500 .78rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 1.15rem; color: var(--ink); margin-top: 16px; }
+.muted { color: var(--muted); }
+.mono, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.lane { height: 6px; margin: 22px 0 0; background:
+  repeating-linear-gradient(90deg, var(--amber) 0 38px, transparent 38px 64px); opacity: .85; border-radius: 1px; }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 28px; }
+.fig { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; min-width: 0; }
+.fig .v { font: 600 1.9rem/1.1 var(--display); margin-top: 6px; }
+.fig .v small { font: 500 .95rem var(--mono); color: var(--muted); }
+.fig .k { font-size: .9rem; color: var(--muted); margin-top: 4px; }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 18px; margin-top: 18px; min-width: 0; }
+.chart { width: 100%; overflow-x: auto; }
+.chart svg { display: block; width: 100%; height: auto; min-width: 520px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .88rem; margin-top: 10px; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+.legend i.box { height: 10px; width: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+td.num, th.num { text-align: right; }
+.tablewrap { overflow-x: auto; }
+.pill { display: inline-block; font: 500 .78rem var(--mono); padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; }
+.pill.ok { color: var(--ok); } .pill.bad { color: var(--bad); }
+.calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 22px; }
+@media (max-width: 760px) { .calc { grid-template-columns: 1fr; } }
+.ctl { display: grid; gap: 4px; margin-bottom: 14px; }
+.ctl label { font-size: .9rem; display: flex; justify-content: space-between; gap: 8px; }
+.ctl label b { font: 500 .9rem var(--mono); }
+.ctl .hint { font-size: .8rem; color: var(--muted); }
+input[type=range] { width: 100%; accent-color: var(--amber); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.seg button { font: 500 .9rem var(--body); padding: 6px 12px; border-radius: 6px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
+.seg button[aria-pressed="true"] { border-color: var(--amber); background: var(--band); }
+.seg button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.out { display: grid; gap: 10px; }
+.out .row { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--rule); padding-bottom: 8px; }
+.out .row span:last-child { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+.out .big { font: 600 1.6rem var(--display); }
+.ask { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 18px; }
+.ask .fig h3 { margin-bottom: 4px; }
+.ask .fig p { font-size: .92rem; margin-top: 6px; }
+ol.src { font-size: .85rem; color: var(--muted); padding-left: 20px; }
+ol.src a { color: var(--muted); }
+a { color: var(--amber); }
+code { font: .9em var(--mono); }
+footer { margin-top: 48px; font-size: .85rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Applied Cryptography project · section-control speed cameras · pre-hardware evaluation</div>
+    <h1>Can a Pi-class roadside camera afford privacy at rush hour?</h1>
+    <p class="lede prose" id="lede">Loading measurements…</p>
+    <div class="lane" aria-hidden="true"></div>
+  </header>
+
+  <section class="figs" id="figs" aria-label="Headline numbers"></section>
+
+  <section>
+    <h2>Throughput as the processor gets weaker</h2>
+    <p class="prose">Each point is the full camera workload run on a single laptop core that Linux
+      throttles to a fraction of its speed. The horizontal position is the slowdown we actually
+      measured for the no-privacy run at that throttle, which came out larger than the nominal
+      setting, so the emulated core is if anything weaker than intended. The shaded bands mark
+      where a Raspberry Pi 4 and a Pi Zero 2 W sit on that scale. The dashed line is the rush-hour
+      arrival rate at one camera; anything above it keeps up.</p>
+    <p class="prose muted" id="quota-note"></p>
+    <div class="panel"><div class="chart" id="c-throughput"></div>
+      <div class="legend">
+        <span><i style="background:var(--amber)"></i>Our design: tag + Pasta + sealed evidence</span>
+        <span><i style="background:var(--slate)"></i>No privacy: plaintext upload</span>
+        <span><i style="background:var(--ink);opacity:.6"></i>Rush-hour demand</span>
+      </div></div>
+  </section>
+
+  <section>
+    <h2>Where the per-car work goes</h2>
+    <p class="prose" id="split-text"></p>
+    <div class="panel tablewrap" id="t-split"></div>
+  </section>
+
+  <section>
+    <h2>Upload cost: why hybrid encryption and not plain BFV</h2>
+    <p class="prose" id="uplink-text"></p>
+    <div class="panel"><div class="chart" id="c-uplink"></div></div>
+    <div class="panel tablewrap" id="t-idle"></div>
+  </section>
+
+  <section>
+    <h2>Memory: smallest box it still runs in</h2>
+    <p class="prose">Each run gets a hard memory cap with swap off; a run that goes over is killed.
+      The camera client handles one photo at a time, so its memory does not grow with traffic.
+      The cap counts memory charged to the program itself; the peak column also counts shared
+      libraries already loaded by the system, so a run can fit under a cap smaller than its peak.</p>
+    <div class="panel tablewrap" id="t-mem"></div>
+  </section>
+
+  <section>
+    <h2>Energy projection</h2>
+    <p class="prose">Energy needs hardware to measure. Until then this model uses the measured CPU time and
+      bytes with published board and radio power figures. Move the sliders to test the assumptions; the
+      conclusion that matters is the <em>privacy overhead</em>, which depends mostly on what we measured.</p>
+    <div class="panel calc">
+      <div>
+        <div class="seg" role="group" aria-label="Device">
+          <button type="button" id="dev-pi4" aria-pressed="true">Raspberry Pi 4</button>
+          <button type="button" id="dev-zero" aria-pressed="false">Pi Zero 2 W</button>
+        </div>
+        <div class="ctl"><label for="s-slow">CPU slowdown vs laptop core <b id="v-slow"></b></label>
+          <input type="range" id="s-slow" min="1" max="80" step="1"><span class="hint">Pi 4 ≈ 6–8×, Pi Zero 2 W ≈ 35–60× (Geekbench 6 single-core)</span></div>
+        <div class="ctl"><label for="s-pcpu">Extra power while encrypting <b id="v-pcpu"></b></label>
+          <input type="range" id="s-pcpu" min="0.05" max="3" step="0.05"><span class="hint">one busy core above idle; from published idle / full-load draw ÷ 4 cores</span></div>
+        <div class="ctl"><label for="s-prad">Radio power while uploading <b id="v-prad"></b></label>
+          <input type="range" id="s-prad" min="1" max="3.5" step="0.1"><span class="hint">LTE: 1.06 W connected base, up to 3.3 W at high uplink rate</span></div>
+        <div class="ctl"><label for="s-rate">Uplink throughput <b id="v-rate"></b></label>
+          <input type="range" id="s-rate" min="1" max="30" step="1"><span class="hint">assumed 4G uplink; to be measured</span></div>
+        <div class="ctl"><label for="s-flow">Traffic at the camera <b id="v-flow"></b></label>
+          <input type="range" id="s-flow" min="500" max="12000" step="100"><span class="hint">vehicles per hour, all lanes</span></div>
+      </div>
+      <div class="out" id="calc-out" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the laptop cannot tell us, and the hardware we are asking for</h2>
+    <p class="prose">Throttling a laptop core reproduces <em>how much</em> slower a board is, not <em>how</em> it
+      differs: the Pi 4 has no ARM crypto extensions, smaller caches and slower memory, and none of its
+      energy can be read from inside WSL. These items turn the projection above into measurements.</p>
+    <div class="ask" id="ask"></div>
+  </section>
+
+  <section>
+    <h2>Method</h2>
+    <div class="prose" id="method"></div>
+  </section>
+
+  <section>
+    <h2>Sources</h2>
+    <ol class="src">
+      <li><a href="https://browser.geekbench.com/v6/cpu/18899092">Geekbench 6 browser</a>: Raspberry Pi 4 single-core runs 300–350; i5-1235U run 1,979.</li>
+      <li><a href="https://browser.geekbench.com/v6/cpu/8850392">Geekbench 6 browser</a>: Raspberry Pi Zero 2 W single-core runs 41 and 57.</li>
+      <li><a href="https://raspberry.tips/en/faq/raspberry-pi-power-consumption-update-2026-all-models-compared">raspberry.tips (2026)</a>: Pi 4 4 GB ≈ 2.9 W idle, 6.8 W full load; Pi Zero 2 W ≈ 0.6 W idle, 1.2 W load.</li>
+      <li><a href="https://www.tomshardware.com/reviews/raspberry-pi-zero-2-w-review">Tom's Hardware</a>: Pi Zero 2 W measured 280 mA idle, 580 mA under stress.</li>
+      <li><a href="https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-010139-WP-1-Use-case-specific%20thermal%20performance%20of%20Raspberry%20Pi%20SBCs.pdf">Raspberry Pi whitepaper RP-010139</a>: board power ranges.</li>
+      <li><a href="https://experts.umn.edu/en/publications/a-close-examination-of-performance-and-power-characteristics-of-4/">Huang et al., MobiSys 2012</a>: LTE uplink up to 3,300 mW vs 1,060 mW connected base (exact model coefficients still to confirm).</li>
+    </ol>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script id="bench-data" type="application/json">/*DATA*/null</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById('bench-data').textContent);
+  const $ = (id) => document.getElementById(id);
+  if (!D) { $('lede').textContent = 'No benchmark data embedded.'; return; }
+
+  const fmt = (x, d = 0) => Number(x).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+  const kb = (b) => b >= 1e6 ? fmt(b / 1e6, 2) + ' MB' : b >= 1e3 ? fmt(b / 1e3, 1) + ' KB' : fmt(b, 0) + ' B';
+  const us = (x) => x >= 1000 ? fmt(x / 1000, 2) + ' ms' : fmt(x, x < 10 ? 1 : 0) + ' µs';
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent, text) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+
+  const W = D.workload, demand = W.demand_veh_s;
+  const sweep = D.cpu_sweep.filter(r => r.ok);
+  const at = (mode, q) => sweep.find(r => r.mode === mode && r.quota_pct === q);
+  const base = { plain: at('plain', 100), hhe: at('hhe', 100) };
+  const N = base.hhe.n_records;
+  const cryptoUs = (r) => (r.tag_us + r.pasta_us + r.seal_us) / r.n_records;
+  const hheUs = cryptoUs(base.hhe);
+  const overheadUs = (base.hhe.wall_s - base.plain.wall_s) / N * 1e6;
+  const hheBytes = (base.hhe.evidence_bytes + base.hhe.tag_bytes + base.hhe.ct_bytes) / N;
+  const plainBytes = base.plain.evidence_bytes / N;
+  const privBytes = hheBytes - plainBytes;
+  const qs = [...new Set(sweep.map(r => r.quota_pct))].sort((a, b) => b - a);
+  // Effective slowdown of each throttled core = how much longer the no-privacy
+  // run took than unthrottled. It came out larger than the nominal 100/quota
+  // (the throttled core also clocks down), so the emulation errs pessimistic.
+  const eff = {};
+  qs.forEach(q => { const p = at('plain', q); eff[q] = p ? p.wall_s / base.plain.wall_s : 100 / q; });
+  const worst = at('hhe', qs[qs.length - 1]);
+  const worstSlow = eff[worst.quota_pct];
+  const worstTput = worst.n_records / worst.wall_s;
+
+  $('lede').innerHTML =
+    `On a laptop core throttled until it ran <b>${fmt(worstSlow)}× slower</b>, ` +
+    (worstSlow > 60 ? `weaker than a Raspberry Pi Zero 2 W is expected to be`
+      : worstSlow >= 35 ? `about as weak as a Raspberry Pi Zero 2 W` : `well below a Raspberry Pi 4`) +
+    `, our camera client still processes <b>${fmt(worstTput, 1)} cars/s</b> against a ` +
+    `rush-hour demand of <b>${fmt(demand, 2)} cars/s</b>. The privacy layer adds about ` +
+    `<b>${us(hheUs)}</b> of CPU and <b>${fmt(privBytes)} bytes</b> per car on top of a ` +
+    `${kb(plainBytes)} evidence photo the camera sends anyway. These are emulated numbers; ` +
+    `the last section lists what a real board and a power meter would confirm.`;
+
+  $('quota-note').textContent = 'Throttle setting → measured slowdown: ' +
+    qs.map(q => `${q}% → ${fmt(eff[q], 1)}×`).join(', ') + '.';
+
+  // ---- headline figures
+  const mem = D.mem_sweep.filter(r => r.mode === 'hhe');
+  const minMem = Math.min(...mem.filter(r => r.ok).map(r => r.mem_mb));
+  const figs = [
+    [fmt(hheUs, 0) + '<small> µs</small>', 'privacy CPU per car, laptop core'],
+    [fmt(hheUs * 7 / 1000, 1) + '–' + fmt(hheUs * 60 / 1000, 1) + '<small> ms</small>', 'projected on Pi 4 … Pi Zero 2 W'],
+    [fmt(privBytes, 0) + '<small> B</small>', `extra upload per car (photo ${kb(plainBytes)})`],
+    [fmt(worstTput / demand, 1) + '<small>×</small>', `rush-hour headroom at ${fmt(worstSlow)}× slowdown`],
+    [minMem + '<small> MB</small>', `smallest memory cap it ran in (peak ${fmt(base.hhe.peak_rss_kib / 1024, 1)} MB)`],
+  ];
+  $('figs').innerHTML = figs.map(([v, k]) => `<div class="fig"><div class="v num">${v}</div><div class="k">${k}</div></div>`).join('');
+
+  // ---- chart: throughput vs slowdown (log-log)
+  (function () {
+    const host = $('c-throughput');
+    const w = 820, h = 360, m = { l: 64, r: 20, t: 16, b: 46 };
+    const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': 'Vehicles per second processed versus CPU slowdown factor' }, host);
+    const xs = [1, Math.max(80, Math.ceil(worstSlow * 1.25))], tp = sweep.map(r => r.n_records / r.wall_s);
+    const ymin = Math.pow(10, Math.floor(Math.log10(Math.min(demand / 2, ...tp))));
+    const ymax = Math.pow(10, Math.ceil(Math.log10(Math.max(...tp) * 1.2)));
+    const X = (v) => m.l + (Math.log10(v) - Math.log10(xs[0])) / (Math.log10(xs[1]) - Math.log10(xs[0])) * (w - m.l - m.r);
+    const Y = (v) => h - m.b - (Math.log10(v) - Math.log10(ymin)) / (Math.log10(ymax) - Math.log10(ymin)) * (h - m.t - m.b);
+    const band = (a, b, fill, label) => {
+      el('rect', { x: X(a), y: m.t, width: X(b) - X(a), height: h - m.t - m.b, fill }, svg);
+      el('text', { x: (X(a) + X(b)) / 2, y: m.t + 14, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted)', 'font-family': 'var(--mono)' }, svg, label);
+    };
+    band(6, 8, 'var(--band)', 'Pi 4');
+    band(35, 60, 'var(--band2)', 'Pi Zero 2 W');
+    for (let d = Math.log10(ymin); d <= Math.log10(ymax); d++) {
+      const v = Math.pow(10, d);
+      el('line', { x1: m.l, x2: w - m.r, y1: Y(v), y2: Y(v), stroke: 'var(--rule)', 'stroke-width': 1 }, svg);
+      el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: 'var(--muted)', 'font-family': 'var(--mono)' }, svg, v >= 1 ? fmt(v) : String(v));
+    }
+    [1, 2, 4, 10, 20, 50, 100].filter(v => v <= xs[1]).forEach(v => {
+      el('line', { x1: X(v), x2: X(v), y1: h - m.b, y2: h - m.b + 5, stroke: 'var(--muted)' }, svg);
+      el('text', { x: X(v), y: h - m.b + 20, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted)', 'font-family': 'var(--mono)' }, svg, v + '×');
+    });
+    el('text', { x: (m.l + w - m.r) / 2, y: h - 6, 'text-anchor': 'middle', 'font-size': 13, fill: 'var(--muted)' }, svg, 'CPU slowdown relative to one laptop core (log scale)');
+    el('text', { x: 16, y: (m.t + h - m.b) / 2, 'text-anchor': 'middle', 'font-size': 13, fill: 'var(--muted)', transform: `rotate(-90 16 ${(m.t + h - m.b) / 2})` }, svg, 'cars per second (log)');
+    el('line', { x1: m.l, x2: w - m.r, y1: Y(demand), y2: Y(demand), stroke: 'var(--ink)', 'stroke-opacity': .6, 'stroke-dasharray': '6 5', 'stroke-width': 1.5 }, svg);
+    el('text', { x: w - m.r - 4, y: Y(demand) - 6, 'text-anchor': 'end', 'font-size': 12, fill: 'var(--ink)', 'font-family': 'var(--mono)' }, svg, `rush hour ${fmt(demand, 2)} cars/s`);
+    [['plain', 'var(--slate)'], ['hhe', 'var(--amber)']].forEach(([mode, col]) => {
+      const pts = sweep.filter(r => r.mode === mode).map(r => [eff[r.quota_pct], r.n_records / r.wall_s]).sort((a, b) => a[0] - b[0]);
+      el('polyline', { points: pts.map(p => X(p[0]) + ',' + Y(p[1])).join(' '), fill: 'none', stroke: col, 'stroke-width': 2.5 }, svg);
+      pts.forEach(p => { const c = el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 4, fill: col }, svg); el('title', {}, c, `${mode}: ${fmt(p[1], 1)} cars/s at ${fmt(p[0])}×`); });
+      const last = pts[pts.length - 1];
+      el('text', { x: X(last[0]) + 8, y: Y(last[1]) + (mode === 'hhe' ? 14 : -6), 'font-size': 12, fill: col, 'font-family': 'var(--mono)' }, svg, fmt(last[1], 1));
+    });
+  })();
+
+  // ---- split table
+  (function () {
+    const r = base.hhe;
+    const rows = [
+      ['Plate tag (HMAC-SHA256, epoch key)', r.tag_us / N, 'Links the two cameras without revealing the plate'],
+      ['Timestamp under Pasta-3', r.pasta_us / N, 'One field element per car; the server converts it to HE'],
+      ['Evidence sealed to the police key', r.seal_us / N, `X25519 + XSalsa20-Poly1305 over the ~${kb(plainBytes)} photo`],
+    ];
+    const tot = rows.reduce((s, x) => s + x[1], 0);
+    $('split-text').textContent = `Almost all of the privacy cost is sealing the evidence photo, which any secure design must do. ` +
+      `The homomorphic-friendly part (Pasta) is ${fmt(r.pasta_us / N, 0)} µs per car on the laptop.`;
+    $('t-split').innerHTML = `<table><thead><tr><th>Step</th><th class="num">Laptop core</th><th class="num">Pi 4 (×7)</th><th class="num">Zero 2 W (×50)</th><th>What it does</th></tr></thead><tbody>` +
+      rows.map(x => `<tr><td>${x[0]}</td><td class="num">${us(x[1])}</td><td class="num">${us(x[1] * 7)}</td><td class="num">${us(x[1] * 50)}</td><td class="muted">${x[2]}</td></tr>`).join('') +
+      `<tr><td><b>Total privacy work</b></td><td class="num"><b>${us(tot)}</b></td><td class="num"><b>${us(tot * 7)}</b></td><td class="num"><b>${us(tot * 50)}</b></td><td class="muted">Wall-clock difference to the no-privacy run: ${us(overheadUs)}</td></tr></tbody></table>`;
+  })();
+
+  // ---- uplink chart + idle table
+  (function () {
+    const bfv = D.bfv.filter(r => r.ok && r.quota_pct === 100);
+    const per = D.records_per_batch;
+    const items = [
+      ['Our design (Pasta word + tag + seal)', privBytes, 'var(--amber)'],
+      ...bfv.map(r => [`BFV on device, N=${r.n}`, r.ct_bytes_compressed / per + 32 + 48, 'var(--violet)']),
+    ];
+    $('uplink-text').innerHTML = `Encrypting timestamps with BFV directly on the camera is fast on the CPU ` +
+      `(${bfv.map(r => 'N=' + r.n + ': ' + us(r.encrypt_us_per_batch / per) + '/car').join(', ')}), but every batch ` +
+      `carries a full ciphertext whatever the traffic. Bars show bytes added per car on top of the photo at rush hour ` +
+      `(${per} cars per 60 s batch), log scale.`;
+    const host = $('c-uplink');
+    const w = 820, rowh = 40, m = { l: 260, r: 90, t: 8, b: 34 }, h = m.t + m.b + rowh * items.length;
+    const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': 'Privacy upload overhead per car' }, host);
+    const lo = 10, hi = Math.pow(10, Math.ceil(Math.log10(Math.max(...items.map(i => i[1])) * 1.5)));
+    const X = (v) => m.l + (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * (w - m.l - m.r);
+    for (let d = 1; d <= Math.log10(hi); d++) {
+      const v = Math.pow(10, d);
+      el('line', { x1: X(v), x2: X(v), y1: m.t, y2: h - m.b, stroke: 'var(--rule)' }, svg);
+      el('text', { x: X(v), y: h - m.b + 18, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted)', 'font-family': 'var(--mono)' }, svg, kb(v));
+    }
+    items.forEach((it, i) => {
+      const y = m.t + i * rowh + 8;
+      el('text', { x: m.l - 10, y: y + 15, 'text-anchor': 'end', 'font-size': 13, fill: 'var(--ink)' }, svg, it[0]);
+      el('rect', { x: X(lo), y, width: Math.max(2, X(it[1]) - X(lo)), height: 22, fill: it[2], rx: 2 }, svg);
+      el('text', { x: X(it[1]) + 8, y: y + 15, 'font-size': 12, fill: 'var(--ink)', 'font-family': 'var(--mono)' }, svg, kb(it[1]) + ' · ' + fmt(it[1] / plainBytes * 100, it[1] / plainBytes < .01 ? 2 : 1) + '% of photo');
+    });
+    const headerB = 160; // batch header lines, approx
+    $('t-idle').innerHTML = `<table><thead><tr><th>At night (empty 60 s batches still uploaded, E5)</th><th class="num">Per hour</th><th class="num">Per day</th></tr></thead><tbody>` +
+      `<tr><td>Our design: batch header only</td><td class="num">${kb(60 * headerB)}</td><td class="num">${kb(1440 * headerB)}</td></tr>` +
+      bfv.map(r => `<tr><td>BFV on device, N=${r.n}: one ciphertext per batch</td><td class="num">${kb(60 * r.ct_bytes_compressed)}</td><td class="num">${kb(1440 * r.ct_bytes_compressed)}</td></tr>`).join('') +
+      `<tr><td class="muted" colspan="3">The camera also has to store the BFV public key: ${bfv.map(r => 'N=' + r.n + ' ' + kb(r.pk_bytes)).join(', ')}. ` +
+      `Option B (exact comparison) needs N≥32768 on the server, which a BFV-on-device design would push onto the camera's uplink too.</td></tr></tbody></table>`;
+  })();
+
+  // ---- memory table
+  (function () {
+    const caps = D.mem_caps_mb;
+    const cell = (r) => !r ? '<td class="num muted">–</td>' : r.ok ? `<td class="num"><span class="pill ok">runs</span></td>` : `<td class="num"><span class="pill bad">killed</span></td>`;
+    const peak = (r) => r && r.ok ? fmt(r.peak_rss_kib / 1024, 1) + ' MB' : '–';
+    const rows = [
+      ['No privacy', caps.map(c => D.mem_sweep.find(r => r.mode === 'plain' && r.mem_mb === c)), base.plain],
+      ['Our design', caps.map(c => D.mem_sweep.find(r => r.mode === 'hhe' && r.mem_mb === c)), base.hhe],
+      ...[...new Set(D.bfv_mem.map(r => r.n))].map(n => [`BFV on device, N=${n}`, caps.map(c => D.bfv_mem.find(r => r.n === n && r.mem_mb === c)), D.bfv.find(r => r.n === n && r.quota_pct === 100)]),
+    ];
+    $('t-mem').innerHTML = `<table><thead><tr><th>Design</th><th class="num">Peak RSS, uncapped</th>${caps.map(c => `<th class="num">${c} MB</th>`).join('')}</tr></thead><tbody>` +
+      rows.map(([name, cells, b]) => `<tr><td>${name}</td><td class="num">${peak(b)}</td>${cells.map(cell).join('')}</tr>`).join('') + '</tbody></table>';
+  })();
+
+  // ---- calculator
+  (function () {
+    const devs = { pi4: { slow: 7, pcpu: 1.0 }, zero: { slow: 50, pcpu: 0.4 } };
+    const S = { slow: $('s-slow'), pcpu: $('s-pcpu'), prad: $('s-prad'), rate: $('s-rate'), flow: $('s-flow') };
+    S.prad.value = 2.5; S.rate.value = 5; S.flow.value = Math.round(demand * 3600 / 100) * 100;
+    const setDev = (k) => {
+      S.slow.value = devs[k].slow; S.pcpu.value = devs[k].pcpu;
+      $('dev-pi4').setAttribute('aria-pressed', k === 'pi4'); $('dev-zero').setAttribute('aria-pressed', k === 'zero');
+      calc();
+    };
+    $('dev-pi4').onclick = () => setDev('pi4'); $('dev-zero').onclick = () => setDev('zero');
+    const calc = () => {
+      const slow = +S.slow.value, pcpu = +S.pcpu.value, prad = +S.prad.value, rate = +S.rate.value, flow = +S.flow.value;
+      $('v-slow').textContent = slow + '×'; $('v-pcpu').textContent = fmt(pcpu, 2) + ' W';
+      $('v-prad').textContent = fmt(prad, 1) + ' W'; $('v-rate').textContent = rate + ' Mbps'; $('v-flow').textContent = fmt(flow) + ' veh/h';
+      const tCrypto = hheUs * slow / 1e6;                 // s per car
+      const eCpu = pcpu * tCrypto;                         // J per car
+      const eRadioPlain = prad * plainBytes * 8 / (rate * 1e6);
+      const eRadioPriv = prad * privBytes * 8 / (rate * 1e6);
+      const overhead = (eCpu + eRadioPriv) / eRadioPlain * 100;
+      const util = flow / 3600 * tCrypto * 100;
+      const uplinkUtil = flow / 3600 * hheBytes * 8 / (rate * 1e6) * 100;
+      const dayJ = (eCpu + eRadioPriv) * flow * 24;
+      $('calc-out').innerHTML = [
+        ['Privacy overhead in energy per car', `<span class="big">${fmt(overhead, overhead < 1 ? 2 : 1)}%</span>`],
+        ['CPU time for privacy, per car', us(tCrypto * 1e6)],
+        ['Energy: privacy CPU, per car', fmt(eCpu * 1000, 2) + ' mJ'],
+        ['Energy: extra upload bytes, per car', fmt(eRadioPriv * 1000, 2) + ' mJ'],
+        ['Energy: uploading the photo (both designs)', fmt(eRadioPlain * 1000, 0) + ' mJ'],
+        ['CPU busy with privacy at this traffic', fmt(util, util < 1 ? 2 : 1) + '% of one core'],
+        ['Uplink busy at this traffic', fmt(uplinkUtil, 1) + '%' + (uplinkUtil > 100 ? ' (link saturated)' : '')],
+        ['Privacy energy per day at this traffic', fmt(dayJ / 3600, 2) + ' Wh'],
+      ].map(([k, v]) => `<div class="row"><span>${k}</span><span>${v}</span></div>`).join('');
+    };
+    Object.values(S).forEach(s => s.addEventListener('input', calc));
+    setDev('pi4');
+  })();
+
+  // ---- hardware ask
+  $('ask').innerHTML = [
+    ['Raspberry Pi 4 (4 GB)', 'Real Cortex-A72 timing for every number on this page, without ARM crypto extensions. The baseline embedded target in our proposal.'],
+    ['Raspberry Pi Zero 2 W', 'The constrained end: 512 MB RAM and Cortex-A53 cores. Tests the 35–60× point the laptop can only emulate.'],
+    ['USB power meter (e.g. UM25C) or INA219 sensor', 'Energy per car in mJ, idle versus encrypting. Replaces the projection above with measurements, as in the IMD "can we afford it?" methodology.'],
+    ['4G USB modem with a data SIM (optional)', 'Real uplink rate and radio energy for the 130 KB evidence uploads, which dominate the energy budget.'],
+  ].map(([t, d]) => `<div class="fig"><h3>${t}</h3><p class="muted">${d}</p></div>`).join('');
+
+  $('method').innerHTML =
+    `<p>Host: ${D.host.cpu}, ${D.host.note}. The client is single-threaded and pinned to one core; a cgroup ` +
+    `<code>CPUQuota</code> of q% emulates a core 100/q times slower. Memory caps use <code>MemoryMax</code> with swap off.</p>` +
+    `<p>Workload: synthetic city rush hour at one camera, ${W.lanes} lanes × ${fmt(W.flow_veh_h_lane)} veh/h for ` +
+    `${fmt(W.duration_s / 60)} min, ${fmt(W.records_camera_A)} cars, photos 50–200 KiB. Real-trajectory replay ` +
+    `(pNEUMA, NGSIM) is planned and plugs into the same pipeline. Median of ${D.reps} runs per point; files are not written ` +
+    `during timing, so laptop disk speed does not enter the numbers.</p>` +
+    `<p>Baselines: no privacy (plaintext upload) and BFV encryption on the device (one batched ciphertext per 60 s batch, ` +
+    `the most favourable case for it). The Rass et al. (2014) identity-based scheme is being re-implemented and will be added.</p>` +
+    `<p>Correctness is checked separately: a verifier holding every key confirmed that all records arrive, that tags join the two ` +
+    `cameras, and that the encrypted time difference equals the true travel time for every car.</p>`;
+  $('foot').textContent = `Generated ${D.generated} from results/rsu_bench_laptop.json · experiments/run_rsu_bench.py`;
+})();
+</script>

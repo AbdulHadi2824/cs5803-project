@@ -20,7 +20,7 @@ decision log.
 | `baseline_rass2014/` | Rass et al. 2014 re-implementation | stub |
 | `attack/rass_dlog/` | Discrete-log experiment on Rass parameters ([VERIFY] first) | empty |
 | `traffic/` | Synthetic motorway trace generator | **done (week 1)** |
-| `experiments/` | RSU / server benchmarks, energy logs | stub |
+| `experiments/` | RSU / server benchmarks, energy logs | RSU constrained-laptop benchmark done ([docs/rsu_constrained_eval.md](docs/rsu_constrained_eval.md)); server stub |
 | `tests/` | Unit tests (stdlib `unittest`); C++ tests via `ctest` in `rsu/cpp` | trace generator, capture sim |
 | `results/`, `plots/` | Outputs | empty |
 

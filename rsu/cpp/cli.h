@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <map>
 #include <string>
@@ -39,5 +40,16 @@ class Args {
 };
 
 inline int64_t seconds_to_cs(double s) { return static_cast<int64_t>(s * 100.0 + 0.5); }
+
+// Peak resident memory of *this program* in KiB. getrusage's ru_maxrss
+// survives exec, so under a launcher (systemd-run, time) it reports the
+// launcher's peak; VmHWM is reset by exec and is the right number here.
+inline long peak_rss_kib() {
+  std::ifstream f("/proc/self/status");
+  std::string line;
+  while (std::getline(f, line))
+    if (line.rfind("VmHWM:", 0) == 0) return std::stol(line.substr(6));
+  return -1;
+}
 
 }  // namespace roadside
