@@ -23,7 +23,9 @@ ctest --test-dir ~/roadside-build/rsu
 ```
 
 Only plain Pasta-3 and the portable Keccak are compiled; SEAL/HElib are not
-needed on the RSU.
+needed on the RSU. On the laptop, the top-level `CMakeLists.txt` builds this
+together with the server and DA tools (see the main README); this standalone
+build is for the Pi.
 
 ## Run end to end
 

@@ -3,7 +3,7 @@
 
 **Course:** Applied Cryptography, LUMS · **Team:** Hadi + teammate (2 undergrads)
 **Instructor / target lab:** Dr. Muhammad Ali Siddiqi (EE, SBASSE), CHASE Lab
-**Status:** Proposal sent (Problem / State of the art / Gaps). This file is the working reference for implementation.
+**Status (2026-11-28):** Proposal sent; weeks 1–3 implemented (RSU client, laptop RSU benchmark, server + DA + police with Option A, end-to-end correct against ground truth). Progress is tracked in [README.md](README.md) and [docs/design_decisions.md](docs/design_decisions.md). This file is the original plan and stays the working reference for scope.
 
 > Items marked **[VERIFY]** are things we believe but have not confirmed. Check before relying on them in code or writing.
 
@@ -253,10 +253,10 @@ Keep coursework deadlines first; these blocks should stay movable.
 
 ## 10. Open questions / decisions log
 
-- [ ] OpenFHE vs Lattigo (depends on Pasta implementation availability).
-- [ ] Option A leakage: acceptable for course + workshop paper? Ask Sir.
-- [ ] Is the DA a separate machine or an HSM-like process? (Prototype: separate process.)
-- [ ] Time resolution and range bound for Option B (0.1 s? max gap?).
+- [x] OpenFHE vs Lattigo → neither: IAIK framework + SEAL BFV (D1–D3).
+- [ ] Option A leakage: acceptable for course + workshop paper? Ask Sir. (Now quantified: r ≤ 27 at B = 60 s, D11f / S8.)
+- [x] Is the DA a separate machine or an HSM-like process? → separate process with its own key directory in the prototype (S2).
+- [x] Time resolution and range bound for Option B → 0.1 s; |δ − θ| < 2B/q from batch timing (D11a–D11e). Depth fit still [VERIFY] (D11g).
 - [ ] Rass 2014 p_G size: literal reading or typo? **[VERIFY]**
 - [ ] Realistic roadside power budget figure to normalise energy numbers (find a source for solar ANPR/speed camera power draw).
 - [ ] Does Punjab Safe City / NHMP actually operate section control, or only spot cameras + ANPR e-challans? **[VERIFY]**; frame as "Pakistan is building the ANPR infrastructure section control relies on".

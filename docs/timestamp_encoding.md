@@ -106,11 +106,11 @@ the first task when Option B starts.
 
 ## Threshold rounding
 
-The quantised gap `δ` can differ from `d/q` by up to one unit (0.1 s). The
-threshold `θ` will be set so that rounding always favours the driver; fix the
-exact rule in week 3 alongside the legal tolerance. The trace generator's
-margin (T6: 1 km/h, which is at least 1.24 s, or 12 units) keeps the ground
-truth unambiguous.
+The quantised gap `δ` can differ from `d/q` by up to one unit (0.1 s). Resolved
+in week 3 (S6): violation iff `δ < θ` with `θ = ⌈ΔT/q⌉ − 1` and
+`ΔT = L / (limit + tolerance)`, so rounding always favours the driver (150 s →
+θ = 1499). The trace generator's margin (T6: 1 km/h, which is at least 1.24 s,
+or 12 units) keeps the ground truth unambiguous.
 
 ## Knock-on effects
 
@@ -120,7 +120,8 @@ truth unambiguous.
   decide certain pairs without HE, and send only uncertain pairs to HE.
 - Slot alignment: within a Pasta block, A's and B's records sit in different
   orders (overtaking), so slot i of A is not slot i of B. Packing matched pairs
-  needs a homomorphic permutation or a per-record layout. **Open, decide in
-  week 2 together with the batching design.**
+  needs a homomorphic permutation or a per-record layout. **Resolved in week 3
+  (S9):** one result per A block; each B word is masked and rotated under its A
+  partner, using power-of-two Galois keys (S3).
 - The Rass baseline should run at 0.1 s as well (a 1,500-entry table instead of
   15,000) so the comparison is fair. Both resolutions can be reported.

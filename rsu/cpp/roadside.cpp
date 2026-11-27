@@ -378,7 +378,7 @@ void write_batch(const std::string& path, const Batch& b) {
   need(f.good(), "write failed: " + path);
 }
 
-Batch read_batch(const std::string& path) {
+Batch read_batch(const std::string& path, bool with_records) {
   std::ifstream f(path);
   need(f.good(), "cannot read " + path);
   std::string line;
@@ -410,15 +410,22 @@ Batch read_batch(const std::string& path) {
   need(key == "ct", "batch: expected ct");
   uint64_t w;
   while (cs >> w) b.ct.push_back(w);
+  size_t n_recs = 0;
   while (std::getline(f, line)) {
     if (line.empty()) continue;
+    if (!with_records) {
+      need(line.rfind("rec ", 0) == 0, "batch: bad rec line");
+      ++n_recs;
+      continue;
+    }
     std::istringstream rs(line);
     BatchRecord r;
     rs >> key >> r.tag_hex >> r.tag_prev_hex >> r.evidence_b64;
     need(key == "rec" && !r.evidence_b64.empty(), "batch: bad rec line");
     b.recs.push_back(std::move(r));
+    ++n_recs;
   }
-  need(b.ct.size() == n && b.recs.size() == n, "batch: count mismatch in " + path);
+  need(b.ct.size() == n && n_recs == n, "batch: count mismatch in " + path);
   return b;
 }
 

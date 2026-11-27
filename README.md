@@ -13,16 +13,41 @@ decision log.
 
 | Path | Role | Status |
 |---|---|---|
-| `rsu/` | Device-side client (capture sim, tag + Pasta + sealed evidence); see [rsu/README.md](rsu/README.md) | **done (week 2)**: builds, unit tests + end-to-end verifier pass |
-| `server/` | Tag join, Pasta → BFV transciphering, violation check | stub |
-| `authority/` | Decryption authority: decrypts only the result bit | stub |
-| `police/` | Opens evidence for flagged records | stub |
-| `baseline_rass2014/` | Rass et al. 2014 re-implementation | stub |
-| `attack/rass_dlog/` | Discrete-log experiment on Rass parameters ([VERIFY] first) | empty |
+| `rsu/` | Device-side client (capture sim, tag + Pasta + sealed evidence); see [rsu/README.md](rsu/README.md) | **done (week 2)** |
+| `server/` | Tag join, Pasta → BFV transciphering, Option A violation check, evidence release; see [server/README.md](server/README.md) | **done (week 3)**, Option A only |
+| `authority/` | Decryption authority: BFV keys, decrypts only the result bits; see [authority/README.md](authority/README.md) | **done (week 3)** |
+| `police/` | Opens forwarded evidence and re-checks the speed | **done (week 3)** |
+| `baseline_rass2014/` | Rass et al. 2014 re-implementation | stub (week 5) |
+| `attack/rass_dlog/` | Discrete-log experiment on Rass parameters ([VERIFY] first) | not started (week 7) |
 | `traffic/` | Synthetic motorway trace generator | **done (week 1)** |
-| `experiments/` | RSU / server benchmarks, energy logs | RSU constrained-laptop benchmark done ([docs/rsu_constrained_eval.md](docs/rsu_constrained_eval.md)); server stub |
-| `tests/` | Unit tests (stdlib `unittest`); C++ tests via `ctest` in `rsu/cpp` | trace generator, capture sim |
-| `results/`, `plots/` | Outputs | empty |
+| `experiments/` | `run_rsu_bench.py` (constrained RSU, [docs/rsu_constrained_eval.md](docs/rsu_constrained_eval.md)), `run_e2e.py` (whole pipeline vs ground truth) | server throughput benchmark: stub (week 5) |
+| `tests/` | Python unit tests (stdlib `unittest`); C++ tests via `ctest` | trace generator, capture sim, server join/release, police parsing |
+| `results/` | Benchmark and end-to-end outputs (JSON) and the RSU report | RSU laptop benchmark, e2e rush-hour run |
+| `plots/` | Figures for the report | empty |
+| `docs/` | Decision log, threat model, design notes; `docs/papers/` for reference PDFs | papers not collected yet |
+
+## Build (WSL2 Ubuntu)
+
+Everything with HE in it uses the pinned IAIK framework and its SEAL 3.7 build
+(D1, D2, D9); see [rsu/README.md](rsu/README.md) for the RSU-only build on a Pi.
+
+```sh
+sudo apt install cmake pkg-config libsodium-dev
+cmake -S . -B ~/roadside-build/all -DHHE_FRAMEWORK_DIR=$HOME/hhe-eval/hybrid-HE-framework
+cmake --build ~/roadside-build/all -j
+ctest --test-dir ~/roadside-build/all   # test_roadside (fast) + test_he (~25 s)
+```
+
+## Run the whole pipeline
+
+```sh
+python3 -m experiments.run_e2e --build ~/roadside-build/all --work ~/roadside-runs/e2e
+```
+
+Generates a trace, runs both cameras, the server, the decryption authority and
+the police, and passes only if the police confirm exactly the ground-truth
+violators. Keep `--work` outside OneDrive: the server's Galois keys are ~165 MB.
+[server/README.md](server/README.md) lists the individual commands.
 
 ## Generate a traffic trace
 

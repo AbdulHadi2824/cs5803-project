@@ -26,6 +26,12 @@ cmake-build-*/
 keys/
 *.sk
 *.evk
+*.gk
+*.rk
+*.bfv
+*.ct
+bfv.pk
+bfv.params
 
 # --- Large / generated data ---
 results/raw/

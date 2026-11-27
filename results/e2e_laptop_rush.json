@@ -1,0 +1,93 @@
+{
+  "ok": true,
+  "host": {
+    "machine": "x86_64",
+    "cpus": 12,
+    "python": "3.12.3"
+  },
+  "trace": {
+    "duration_s": 900.0,
+    "lanes": 3,
+    "flow_veh_h_lane": 2000.0,
+    "violator_fraction": 0.05,
+    "seed": 11,
+    "vehicles": 1501,
+    "violators_seen_by_both": 76
+  },
+  "join": {
+    "params": {
+      "section_km": "5",
+      "limit_kmh": "120",
+      "tolerance_kmh": "0",
+      "window_s": 1800,
+      "batch_s": 60.0,
+      "q_s": 0.1,
+      "p": 65537
+    },
+    "theta_units": 1499,
+    "r_max": 27,
+    "counts": {
+      "a_records": 1469,
+      "b_records": 1474,
+      "pairs": 1442,
+      "unmatched_a": 27,
+      "unmatched_b": 32,
+      "dropped_window": 0,
+      "certain_violation": 1,
+      "certain_compliant": 31,
+      "he": 1410
+    }
+  },
+  "server_he": {
+    "N": 16384,
+    "p": 65537,
+    "threads": 12,
+    "pairs": 1410,
+    "blocks": 31,
+    "results": 15,
+    "load_keys_s": 2.53458,
+    "transcipher_wall_s": 56.6165,
+    "transcipher_block_mean_s": 19.6007,
+    "option_a_s": 5.0891,
+    "result_bytes": 3363221,
+    "align_primes": 3,
+    "levels_left": 1
+  },
+  "release": {
+    "pairs": 1442,
+    "forwarded": 76,
+    "forwarded_certain": 1,
+    "forwarded_he": 75,
+    "deleted_compliant": 1366
+  },
+  "police": {
+    "opened": 76,
+    "confirmed": 76,
+    "rejected": 0
+  },
+  "errors": {
+    "false_negatives": [],
+    "false_positives": []
+  },
+  "timings_s": {
+    "trace": 0.114,
+    "capture": 0.087,
+    "rsu_keys": 0.002,
+    "da_keys": 2.131,
+    "provision": 0.087,
+    "rsu_A": 1.564,
+    "rsu_B": 1.591,
+    "join": 0.524,
+    "server_he": 64.403,
+    "da": 0.094,
+    "release": 0.491,
+    "police": 0.186
+  },
+  "server_key_bytes": {
+    "bfv.gk": 172888552,
+    "bfv.params": 35,
+    "bfv.pk": 1028614,
+    "bfv.rk": 8228375,
+    "pasta_key.bfv": 1826193
+  }
+}

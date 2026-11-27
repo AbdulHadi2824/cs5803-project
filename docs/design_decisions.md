@@ -92,3 +92,32 @@ Full reasoning and numbers: [timestamp_encoding.md](timestamp_encoding.md).
 | B3 | Peak memory is read from `/proc/self/status` `VmHWM`, not `getrusage`. | `ru_maxrss` survives `exec`, so under `systemd-run` it reported the launcher's 15 MB for every run. |
 | B4 | Energy is projected, not measured: `E = P_cpu × t_cpu + P_radio × bytes / rate`, with cited board and LTE figures and sliders in the report. | No energy counters inside WSL2. The privacy *overhead* depends mainly on measured CPU time and bytes, not on the constants. |
 | B5 | Baselines on the device: no privacy (plaintext) and BFV encryption of the batch (N = 4096/8192/16384). Rass 2014 to follow. | §8.1 configurations 1 and 3. BFV on the device turned out cheap on CPU but adds a fixed 0.13–2.1 MB ciphertext per batch (and per empty batch). |
+
+## Week 3 (2026-11-28)
+
+### Server, decryption authority, police (`server/`, `authority/`, `police/`)
+
+| # | Decision | Reason |
+|---|---|---|
+| S1 | Transciphering is **our own port** of the framework's Pasta-3 SEAL circuit (`server/cpp/transcipher.cpp`, MIT, attributed) taking `(nonce, counter)` as parameters; BSGS matmul only. | Upstream `PASTA_SEAL` hard-codes the nonce (E3), generates and holds the BFV secret key itself, and prints per round. A port keeps the framework checkout unpatched beyond D9; `test_he` checks it against plain Pasta-3. |
+| S2 | Keys are split by role into separate directories: DA keeps `bfv.sk`; S gets `bfv.pk`, relinearisation and Galois keys and `pasta_key.bfv`; provisioning makes `pasta_key.bfv` from DA's public key. | Matches the threat model: S never holds a secret key, DA never sees anything but results. |
+| S3 | Galois keys: the Pasta-3 steps (0, −1, 128, −16k) plus ±2^k up to 128: 21 keys, 164 MiB (SEAL seeded + zstd). | SEAL composes any row rotation |s| < 128 from powers of two (NAF), which pair alignment needs; one key per shift would be 255 keys. |
+| S4 | Join: each B record takes the **latest unused A record** with the same tag (or its `tag_prev`) uploaded no later than it and at most W = 30 min before it; each A record joins once. | Handles a car passing twice in one epoch and stale unmatched A records; W bounds δ (D11c). |
+| S5 | S decides pairs whose slot bounds settle the outcome (`δ_max < θ` violation, `δ_min ≥ θ` compliant) without HE, using the RSU's exact rounding rule. | Reveals nothing beyond the batch timing S already sees (D11e). At B = 60 s and ΔT = 150 s only ~2 % of pairs are settled this way. |
+| S6 | Threshold: violation iff `δ < θ` with **`θ = ⌈ΔT/q⌉ − 1`**, `ΔT = L / (limit + tolerance)`; tolerance is a parameter (default 0). Resolves "Threshold rounding" in timestamp_encoding.md. | Each τ is within 0.5 unit of t/q, so δ < θ guarantees the true travel time was below ΔT: rounding never counts against the driver. Trace margin (T6, ≥ 12 units) keeps ground truth exact. |
+| S7 | **One speed limit** in week 3; per-class limits move to the week-6 flexibility demo. `run_e2e` uses traces without trucks. | S cannot see the vehicle class (it is inside the sealed evidence). Option A takes θ per slot, so per-class limits only need the class as a clear or encrypted field; that is a format change worth doing once, with Option B. |
+| S8 | Option A masks: `r` uniform in [1, r_max], `e` uniform in [0, r), fresh per pair (libsodium); `r_max = ⌊((p−1)/2) / (2·span)⌋` = 27 at B = 60 s, one global value. | Smallest bound that keeps every uncertain pair's `m` inside (−p/2, p/2] (unit-tested exhaustively over random times); a per-pair r_max would make r's distribution depend on the slot gap. |
+| S9 | One result ciphertext **per A block**: B words are masked to their slot, rotated under their A partner (grouped by B block and shift) and everything else is zeroed. | No permutation network needed; DA sees only `m` values in shuffled A slots (E6) and zeros. |
+| S10 | Modulus-switch each transciphered block to **3 primes** before Option A and each result to **1 prime** before sending to DA. | Noise budget stays 96 bits at 3 primes and ends at 23 bits; Option A went from 14.2 s to 1.1 s on the 5-min run; results are ~220 KB each instead of ~2 MB. |
+| S11 | S forwards evidence for flagged pairs only and deletes the rest; the **police re-check** plate equality and speed from the clear evidence and mark any false flag as *rejected*. | Gives the police an independent check on S and DA, using data they are entitled to anyway. |
+| S12 | `police/open_evidence.py` calls libsodium through `ctypes`; S's join and release are stdlib Python. | No pip dependencies (R4); the same libsodium as the RSU. |
+| S13 | **Not done: circuit privacy.** Result ciphertexts are not noise-flooded, so DA receives some information through the noise. | Flooding needs a larger modulus; DA already learns `m` under Option A. Revisit with Option B, where DA should learn 1 bit. |
+| S14 | One top-level `CMakeLists.txt` builds RSU + server + DA; `rsu/cpp` still builds alone (no SEAL) for the Pi. Server work is spread over all cores with a thread pool. | One build for the laptop pipeline without making the Pi need SEAL. |
+
+### End-to-end results (`experiments/run_e2e.py`)
+
+| # | Result | Note |
+|---|---|---|
+| X1 | 5-min, 2-lane trace (seed 7): 289 pairs, 281 under HE; police confirmed **31 / 31** ground-truth violators, 0 rejected. | Correctness: no false positives or negatives. |
+| X2 | 15-min rush hour, 3 lanes × 2,000 veh/h (seed 11): 1,442 pairs, 1,410 under HE, **76 / 76** confirmed, 0 rejected; server 64 s on 12 threads. | [results/e2e_laptop_rush.json](../results/e2e_laptop_rush.json). One section keeps up ~14× faster than real time; throughput study in week 5. |
+| X3 | Evidence is still uploaded for every car. | RSU finding 3 (upload only on request) is still open; decide before week 4 hardware numbers. |

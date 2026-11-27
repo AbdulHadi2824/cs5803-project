@@ -98,6 +98,8 @@ void write_batch(const std::string& path, const Batch& b);
 // record, so only one evidence item is in memory at a time.
 void write_batch_header(std::ostream& f, const Batch& b);
 void write_batch_record(std::ostream& f, const BatchRecord& r);
-Batch read_batch(const std::string& path);
+// with_records = false skips the evidence lines (only counts them), so a
+// server reading many batches does not hold every photo in memory.
+Batch read_batch(const std::string& path, bool with_records = true);
 
 }  // namespace roadside
